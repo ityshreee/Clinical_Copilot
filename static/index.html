@@ -1,0 +1,1564 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aegis Clinical AI — Patient-Isolated Agentic Copilot</title>
+<style>
+:root {
+  --bg: #f4f7fb;
+  --surface: #ffffff;
+  --surface-2: #f8fafc;
+  --ink: #0f172a;
+  --ink-2: #334155;
+  --mute: #64748b;
+  --line: #e2e8f0;
+  --line-2: #cbd5e1;
+
+  --navy: #070d19;
+  --navy-2: #0f172a;
+  --navy-3: #1e293b;
+
+  --teal: #0d9488;
+  --teal-dark: #0f766e;
+  --teal-glow: rgba(13, 148, 136, 0.25);
+  --teal-soft: #ccfbf1;
+
+  --indigo: #4f46e5;
+  --indigo-soft: #eef2ff;
+  --sky: #0284c7;
+  --sky-soft: #e0f2fe;
+
+  --danger: #e11d48;
+  --danger-bg: #fff1f2;
+  --danger-border: #fecdd3;
+  --warn: #d97706;
+  --warn-bg: #fffbeb;
+  --warn-border: #fde68a;
+  --ok: #059669;
+  --ok-bg: #ecfdf5;
+  --ok-border: #a7f3d0;
+
+  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
+  --shadow-md: 0 10px 28px -4px rgba(15, 23, 42, 0.08), 0 4px 10px -2px rgba(15, 23, 42, 0.04);
+  --shadow-lg: 0 24px 48px -12px rgba(7, 13, 25, 0.28);
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  font: 14.5px/1.55 "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Form Elements */
+input, select, textarea, button {
+  font: inherit;
+  color: inherit;
+  border-radius: 11px;
+  border: 1px solid var(--line-2);
+  background: var(--surface);
+  padding: 10px 14px;
+  max-width: 100%;
+  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+input:focus, select:focus, textarea:focus {
+  outline: none;
+  border-color: var(--teal);
+  box-shadow: 0 0 0 3.5px rgba(13, 148, 136, 0.16);
+}
+button {
+  cursor: pointer;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+button:hover:not(:disabled) { transform: translateY(-1px); }
+button:active:not(:disabled) { transform: translateY(0); }
+button:disabled { opacity: 0.6; cursor: wait; }
+
+.primary {
+  background: linear-gradient(135deg, #0d9488 0%, #0284c7 100%);
+  border: 0;
+  color: #fff;
+  box-shadow: 0 4px 14px rgba(13, 148, 136, 0.34);
+  position: relative;
+  overflow: hidden;
+}
+.primary:hover:not(:disabled) {
+  box-shadow: 0 6px 20px rgba(13, 148, 136, 0.45);
+  filter: brightness(1.04);
+}
+
+h1, h2, h3, p { margin: 0; }
+h2 { font-size: 16.5px; font-weight: 750; letter-spacing: -0.015em; color: var(--ink); }
+.mute { color: var(--mute); font-size: 13px; }
+
+/* =========================================================
+   1. EXECUTIVE SPLIT-SCREEN LOGIN
+   ========================================================= */
+#login {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  background: var(--navy);
+}
+.hero {
+  background:
+    radial-gradient(ellipse 80% 60% at 10% 15%, rgba(20, 184, 166, 0.22), transparent 60%),
+    radial-gradient(ellipse 70% 70% at 90% 85%, rgba(79, 70, 229, 0.24), transparent 60%),
+    linear-gradient(160deg, #060b16 0%, #0b1324 50%, #0f172a 100%);
+  color: #fff;
+  padding: 5vw 5.5vw;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  position: relative;
+  overflow: hidden;
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+}
+.hero-grid-bg {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, rgba(255,255,255,0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255,255,255,0.03) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(circle at 30% 40%, black 35%, transparent 80%);
+  pointer-events: none;
+}
+.hero-top { position: relative; z-index: 1; }
+.live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(20, 184, 166, 0.14);
+  border: 1px solid rgba(45, 212, 191, 0.35);
+  color: #5eead4;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.pulse-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: #2dd4bf;
+  box-shadow: 0 0 0 0 rgba(45, 212, 191, 0.7);
+  animation: pulse 2s infinite;
+}
+@keyframes pulse {
+  0% { box-shadow: 0 0 0 0 rgba(45, 212, 191, 0.7); }
+  70% { box-shadow: 0 0 0 8px rgba(45, 212, 191, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(45, 212, 191, 0); }
+}
+
+.hero h1 {
+  font-size: clamp(32px, 3.6vw, 46px);
+  font-weight: 850;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  margin-top: 22px;
+  background: linear-gradient(135deg, #ffffff 30%, #99f6e4 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.hero p.lead {
+  margin-top: 16px;
+  font-size: 16px;
+  line-height: 1.6;
+  color: #cbd5e1;
+  max-width: 520px;
+}
+
+.pipeline-cards {
+  display: grid;
+  gap: 12px;
+  margin-top: 30px;
+  max-width: 530px;
+}
+.p-card {
+  background: rgba(255, 255, 255, 0.045);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 14px;
+  padding: 14px 18px;
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+.p-card:hover {
+  transform: translateX(4px);
+  border-color: rgba(45, 212, 191, 0.4);
+}
+.p-num {
+  width: 30px; height: 30px;
+  border-radius: 9px;
+  background: linear-gradient(135deg, rgba(20, 184, 166, 0.3), rgba(2, 132, 199, 0.3));
+  border: 1px solid rgba(94, 234, 212, 0.35);
+  color: #5eead4;
+  font-weight: 800;
+  font-size: 13px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.p-card strong { display: block; font-size: 14px; color: #f8fafc; }
+.p-card span { display: block; font-size: 12.5px; color: #94a3b8; margin-top: 2px; }
+
+.hero-foot {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+  font-size: 12px;
+  color: #94a3b8;
+}
+.stack-tag {
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.1);
+  padding: 4px 10px;
+  border-radius: 7px;
+  color: #cbd5e1;
+  font-weight: 600;
+}
+
+.login-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 36px;
+  background: #f1f5f9;
+  position: relative;
+}
+#lf {
+  width: min(410px, 100%);
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  padding: 38px 34px;
+  box-shadow: 0 24px 50px -12px rgba(15, 23, 42, 0.14);
+  display: grid;
+  gap: 18px;
+}
+.login-logo-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.login-emblem {
+  width: 42px; height: 42px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #0d9488, #0284c7);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+  font-weight: 900;
+  box-shadow: 0 6px 16px rgba(13, 148, 136, 0.32);
+}
+.field-grp { display: grid; gap: 6px; }
+.field-grp label { font-size: 13px; font-weight: 650; color: var(--ink-2); }
+.demo-hint {
+  background: #f8fafc;
+  border: 1px dashed var(--line-2);
+  border-radius: 11px;
+  padding: 10px 13px;
+  font-size: 12px;
+  color: var(--mute);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.quick-fill-btn {
+  padding: 4px 10px;
+  font-size: 11.5px;
+  border-radius: 7px;
+  background: #fff;
+  border: 1px solid var(--line-2);
+  color: var(--teal-dark);
+}
+.quick-fill-btn:hover { background: var(--teal-soft); border-color: var(--teal); }
+.err { color: var(--danger); font-size: 13px; font-weight: 600; }
+
+/* =========================================================
+   2. APP SHELL & SIDEBAR
+   ========================================================= */
+#app {
+  display: grid;
+  grid-template-columns: 272px minmax(0, 1fr);
+  min-height: 100vh;
+}
+aside {
+  background: linear-gradient(185deg, #070d19 0%, #0b1426 55%, #0f1b33 100%);
+  color: #fff;
+  padding: 24px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  position: sticky;
+  top: 0;
+  height: 100vh;
+}
+.brand-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 2px 10px 20px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  margin-bottom: 8px;
+}
+.brand-logo {
+  width: 38px; height: 38px;
+  border-radius: 11px;
+  background: linear-gradient(135deg, #14b8a6, #0284c7);
+  display: grid;
+  place-items: center;
+  font-weight: 900;
+  font-size: 18px;
+  color: #fff;
+  box-shadow: 0 4px 14px rgba(20, 184, 166, 0.4);
+}
+.brand-head div strong { display: block; font-size: 16px; letter-spacing: -0.01em; }
+.brand-head div span { font-size: 11.5px; color: #5eead4; font-weight: 600; }
+
+.nav-lbl {
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: #64748b;
+  font-weight: 700;
+  padding: 12px 12px 4px;
+}
+aside button.nav-btn {
+  background: transparent;
+  border: 1px solid transparent;
+  color: #cbd5e1;
+  justify-content: flex-start;
+  padding: 11px 14px;
+  border-radius: 11px;
+  font-weight: 500;
+  font-size: 14px;
+}
+aside button.nav-btn:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+  transform: none;
+}
+aside button.nav-btn[aria-current=page] {
+  background: linear-gradient(90deg, rgba(20, 184, 166, 0.24), rgba(2, 132, 199, 0.12));
+  border-color: rgba(45, 212, 191, 0.38);
+  color: #fff;
+  font-weight: 650;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+}
+.nav-ico {
+  width: 22px;
+  text-align: center;
+  font-size: 15px;
+}
+
+.sys-panel {
+  margin-top: auto;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 14px;
+  padding: 14px;
+  display: grid;
+  gap: 8px;
+}
+.sys-title {
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #64748b;
+  font-weight: 700;
+}
+.sys-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  color: #94a3b8;
+}
+.sys-row strong { color: #e2e8f0; font-weight: 600; }
+.dot-live {
+  display: inline-block;
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: #10b981;
+  box-shadow: 0 0 8px #10b981;
+  margin-right: 7px;
+}
+#out {
+  margin-top: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #e2e8f0;
+  width: 100%;
+  padding: 10px;
+}
+#out:hover {
+  background: rgba(225, 29, 72, 0.2);
+  border-color: rgba(225, 29, 72, 0.45);
+  color: #fecdd3;
+}
+
+/* =========================================================
+   3. WORKSPACE HEADER & PATIENT CHART BANNER
+   ========================================================= */
+main {
+  padding: 24px 34px 48px;
+  min-width: 0;
+  max-width: 1340px;
+}
+.topbar {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 14px 22px;
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  align-items: center;
+  box-shadow: var(--shadow-sm);
+}
+.topbar-left { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.topbar-left h1 { font-size: 21px; font-weight: 800; letter-spacing: -0.02em; }
+.role-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: #f1f5f9;
+  border: 1px solid var(--line);
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--ink-2);
+}
+.scope-lock {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--ok-bg);
+  border: 1px solid var(--ok-border);
+  color: var(--ok);
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.pt-selector-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: linear-gradient(135deg, #f0fdfa, #eff6ff);
+  border: 1px solid #99f6e4;
+  padding: 6px 8px 6px 14px;
+  border-radius: 12px;
+}
+.pt-selector-box span {
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: var(--teal-dark);
+}
+.pt-selector-box select {
+  border: 1px solid #cbd5e1;
+  background: #fff;
+  font-weight: 800;
+  color: var(--navy);
+  padding: 6px 12px;
+  border-radius: 9px;
+  box-shadow: var(--shadow-xs);
+}
+
+/* Patient Clinical Chart Strip */
+.chart-strip {
+  margin: 16px 0 18px;
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+  color: #fff;
+  border-radius: 16px;
+  padding: 16px 22px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  box-shadow: var(--shadow-md);
+  border: 1px solid rgba(255,255,255,0.08);
+}
+.chart-id {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.avatar-ring {
+  width: 44px; height: 44px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #14b8a6, #3b82f6);
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 16px;
+  color: #fff;
+  flex-shrink: 0;
+}
+.chart-id h3 { font-size: 16px; font-weight: 750; letter-spacing: -0.01em; }
+.chart-id p { font-size: 12.5px; color: #94a3b8; margin-top: 2px; }
+.gov-pill {
+  background: rgba(251, 191, 36, 0.14);
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  color: #fde68a;
+  padding: 7px 13px;
+  border-radius: 10px;
+  font-size: 12px;
+  max-width: 540px;
+  line-height: 1.45;
+}
+
+/* =========================================================
+   4. CARDS & KPI GRID
+   ========================================================= */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 22px 24px;
+  margin-bottom: 18px;
+  box-shadow: var(--shadow-sm);
+}
+.card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+.pill-tag {
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: var(--ink-2);
+  border: 1px solid var(--line);
+}
+.pill-tag.teal { background: #f0fdfa; color: var(--teal-dark); border-color: #99f6e4; }
+.pill-tag.indigo { background: var(--indigo-soft); color: var(--indigo); border-color: #c7d2fe; }
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+  gap: 16px;
+  margin-bottom: 18px;
+}
+.stat {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 18px 20px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+.stat:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+.stat-lbl {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--mute);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.stat b {
+  display: block;
+  font-size: 32px;
+  font-weight: 850;
+  line-height: 1.15;
+  margin-top: 5px;
+  color: var(--ink);
+}
+.stat.danger b { color: var(--danger); }
+.stat-icon {
+  width: 44px; height: 44px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+  background: #f0fdfa;
+  color: var(--teal);
+}
+.stat.blue .stat-icon { background: var(--sky-soft); color: var(--sky); }
+.stat.amber .stat-icon { background: var(--warn-bg); color: var(--warn); }
+.stat.danger .stat-icon { background: var(--danger-bg); color: var(--danger); }
+
+/* =========================================================
+   5. AI CLINICAL AGENT WORKSPACE & ARCHITECTURE FLOW
+   ========================================================= */
+.arch-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  background: #f8fafc;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 14px;
+  margin-bottom: 16px;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.arch-node {
+  background: #fff;
+  border: 1px solid var(--line-2);
+  padding: 4px 10px;
+  border-radius: 8px;
+  font-weight: 650;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.arch-arrow { color: var(--teal); font-weight: 800; }
+
+.ask-shell {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+  background: #ffffff;
+  padding: 8px 8px 8px 16px;
+  border: 2px solid var(--line-2);
+  border-radius: 15px;
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.ask-shell:focus-within {
+  border-color: var(--teal);
+  box-shadow: 0 0 0 4px rgba(13, 148, 136, 0.14);
+}
+.ask-shell > input {
+  flex: 1;
+  min-width: 230px;
+  border: 0;
+  padding: 8px 4px;
+  font-size: 15px;
+  box-shadow: none !important;
+}
+.ask-shell > button { padding: 11px 20px; border-radius: 11px; }
+
+.chips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.chips button {
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 12.5px;
+  font-weight: 600;
+  background: #f8fafc;
+  border: 1px solid var(--line-2);
+  color: var(--ink-2);
+}
+.chips button:hover {
+  background: #f0fdfa;
+  border-color: var(--teal);
+  color: var(--teal-dark);
+}
+.chips button[aria-pressed=true] {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: #fff;
+}
+
+.status-bar {
+  margin-top: 14px;
+  padding: 11px 15px;
+  border-radius: 11px;
+  background: #f8fafc;
+  border: 1px solid var(--line);
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--ink-2);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.status-bar:empty { display: none; }
+.status-bar.done {
+  background: var(--ok-bg);
+  border-color: var(--ok-border);
+  color: #065f46;
+}
+.status-bar.fail {
+  background: var(--danger-bg);
+  border-color: var(--danger-border);
+  color: #9f1239;
+}
+
+/* Visual Stepper Timeline */
+.trace-panel {
+  margin-top: 20px;
+  background: #f8fafc;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 18px 20px;
+}
+.trace-list {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+  position: relative;
+}
+.trace-step {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  padding: 11px 15px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 13.5px;
+  box-shadow: var(--shadow-xs);
+  animation: slideUp 0.25s ease both;
+}
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.step-badge {
+  width: 26px; height: 26px;
+  border-radius: 8px;
+  background: var(--navy);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.tool-pill {
+  font: 700 12.5px "Consolas", "Fira Code", monospace;
+  background: var(--indigo-soft);
+  color: var(--indigo);
+  border: 1px solid #c7d2fe;
+  padding: 3px 10px;
+  border-radius: 7px;
+}
+.tool-input { color: var(--ink-2); font-style: italic; }
+.tool-out {
+  margin-left: auto;
+  font-weight: 700;
+  font-size: 12.5px;
+  color: var(--ok);
+  background: var(--ok-bg);
+  border: 1px solid var(--ok-border);
+  padding: 2px 10px;
+  border-radius: 999px;
+}
+.tool-out.rej {
+  color: var(--danger);
+  background: var(--danger-bg);
+  border-color: var(--danger-border);
+}
+
+/* Citation-Verified Answer Card */
+.synthesis-card {
+  margin-top: 20px;
+  background: linear-gradient(180deg, #f0fdfa 0%, #ffffff 100%);
+  border: 1.5px solid #5eead4;
+  border-radius: 16px;
+  padding: 20px 22px;
+  box-shadow: var(--shadow-md);
+  animation: slideUp 0.3s ease both;
+}
+.syn-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #ccfbf1;
+  margin-bottom: 12px;
+}
+.syn-head strong {
+  color: var(--teal-dark);
+  font-size: 15px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.stmt-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.stmt-row {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--teal);
+  border-radius: 10px;
+  padding: 12px 15px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  line-height: 1.55;
+}
+.cite-group { display: flex; gap: 6px; flex-shrink: 0; flex-wrap: wrap; }
+.cite-tag {
+  font: 700 12px "Consolas", monospace;
+  background: var(--navy);
+  color: #5eead4;
+  padding: 3px 9px;
+  border-radius: 7px;
+  cursor: pointer;
+  border: 1px solid rgba(94, 234, 212, 0.3);
+}
+.cite-tag:hover { background: var(--teal-dark); color: #fff; }
+
+/* =========================================================
+   6. EHR RECORD ITEMS & ALERTS
+   ========================================================= */
+ul.rec-list { list-style: none; margin: 8px 0 0; padding: 0; }
+li.item {
+  display: flex;
+  gap: 13px;
+  align-items: center;
+  padding: 12px 10px;
+  border-bottom: 1px solid var(--line);
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+  transition: background 0.15s ease;
+}
+li.item:last-child { border-bottom: 0; }
+li.item:hover { background: #f8fafc; }
+li.item.flash { background: #fef9c3 !important; transition: background 0.6s ease; }
+
+.tag {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  border-radius: 7px;
+  padding: 4px 10px;
+  min-width: 96px;
+  text-align: center;
+  background: #e2e8f0;
+  color: #334155;
+}
+.condition { background: #ede9fe; color: #5b21b6; }
+.medication { background: #dbeafe; color: #1e40af; }
+.allergy { background: #ffe4e6; color: #be123c; }
+.lab { background: #d1fae5; color: #065f46; }
+.note { background: #f1f5f9; color: #475569; }
+.txt { flex: 1; min-width: 0; color: var(--ink); font-weight: 500; }
+.rid {
+  font: 700 12px "Consolas", monospace;
+  color: var(--ink-2);
+  background: #f1f5f9;
+  border: 1px solid var(--line-2);
+  padding: 3px 9px;
+  border-radius: 7px;
+}
+
+.alert {
+  border: 1px solid var(--line);
+  border-left-width: 5px;
+  border-radius: 11px;
+  padding: 13px 16px;
+  margin-bottom: 10px;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.alert.high { border-color: var(--danger-border); border-left-color: var(--danger); background: var(--danger-bg); color: #881337; }
+.alert.caution { border-color: var(--warn-border); border-left-color: var(--warn); background: var(--warn-bg); color: #78350f; }
+.alert.ok { border-color: var(--ok-border); border-left-color: var(--ok); background: var(--ok-bg); color: #065f46; }
+
+.spin {
+  display: inline-block; width: 17px; height: 17px;
+  border: 2.5px solid #cbd5e1; border-top-color: var(--teal);
+  border-radius: 50%; animation: s 0.7s linear infinite;
+  flex-shrink: 0;
+}
+@keyframes s { to { transform: rotate(360deg); } }
+
+.form { display: grid; gap: 14px; max-width: 600px; }
+.form label { display: grid; gap: 6px; font-weight: 650; font-size: 13.5px; color: var(--ink-2); }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.row > input { flex: 1; min-width: 210px; }
+
+@media (max-width: 860px) {
+  #login, #app { grid-template-columns: minmax(0, 1fr); }
+  .hero { padding: 36px 24px; }
+  aside { position: static; height: auto; flex-direction: row; flex-wrap: wrap; padding: 12px; }
+  .brand-head, .nav-lbl, .sys-panel { display: none; }
+  #out { margin-top: 0; width: auto; }
+  main { padding: 16px; }
+}
+</style>
+</head>
+<body>
+
+<!-- =========================================================
+     EXECUTIVE SIGN-IN PORTAL
+     ========================================================= -->
+<div id="login">
+  <div class="hero">
+    <div class="hero-grid-bg"></div>
+    <div class="hero-top">
+      <div class="live-pill"><span class="pulse-dot"></span> Patient-Isolated Agentic AI • Live Prototype</div>
+      <h1>Clinical Copilot<br>Agentic EHR Intelligence</h1>
+      <p class="lead">An autonomous multi-step clinical reasoning assistant with strict database patient-scoping, deterministic pharmacology checks, and server-verified record citations.</p>
+
+      <div class="pipeline-cards">
+        <div class="p-card">
+          <div class="p-num">01</div>
+          <div>
+            <strong>Autonomous Tool-Calling Reasoning Loop</strong>
+            <span>LLM dynamically selects semantic search, record filters, and drug interaction rules across up to 6 turns.</span>
+          </div>
+        </div>
+        <div class="p-card">
+          <div class="p-num">02</div>
+          <div>
+            <strong>Zero-Trust Server Patient Isolation</strong>
+            <span>Tools accept no patient ID parameter—every SQL query is locked to the authenticated clinician's chart.</span>
+          </div>
+        </div>
+        <div class="p-card">
+          <div class="p-num">03</div>
+          <div>
+            <strong>Hallucination-Guarded Citation Verification</strong>
+            <span>Server rejects unretrieved record IDs and binds every generated claim to immutable EHR rows.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="hero-foot">
+      <span class="stack-tag">FastAPI</span>
+      <span class="stack-tag">MySQL 8</span>
+      <span class="stack-tag">Ollama Embeddings</span>
+      <span class="stack-tag">Groq Tool-Calling</span>
+      <span>• Synthetic Academic Dataset Only</span>
+    </div>
+  </div>
+
+  <div class="login-stage">
+    <form id="lf">
+      <div class="login-logo-row">
+        <div class="login-emblem">+</div>
+        <div>
+          <h2 style="font-size:21px;">Clinician Workspace</h2>
+          <p class="mute">Sign in to open authorised patient charts</p>
+        </div>
+      </div>
+
+      <div class="field-grp">
+        <label for="u">Clinician Username</label>
+        <input id="u" placeholder="dr_a or dr_b" autocomplete="username" required>
+      </div>
+      <div class="field-grp">
+        <label for="pw">Access Password</label>
+        <input id="pw" type="password" placeholder="••••••••••••" autocomplete="current-password" required>
+      </div>
+
+      <div class="demo-hint">
+        <span>Quick select demo account:</span>
+        <div>
+          <button type="button" class="quick-fill-btn" onclick="document.getElementById('u').value='dr_a';document.getElementById('pw').focus()">dr_a</button>
+          <button type="button" class="quick-fill-btn" onclick="document.getElementById('u').value='dr_b';document.getElementById('pw').focus()">dr_b</button>
+        </div>
+      </div>
+
+      <button class="primary" style="width:100%; padding:13px; font-size:15px;">Launch Clinical Workspace →</button>
+      <p id="lmsg" class="err" role="alert"></p>
+    </form>
+  </div>
+</div>
+
+<!-- =========================================================
+     MAIN CLINICAL WORKSPACE
+     ========================================================= -->
+<div id="app" hidden>
+  <aside>
+    <div class="brand-head">
+      <div class="brand-logo">+</div>
+      <div>
+        <strong>Clinical Copilot</strong>
+        <span>Agentic RAG v2.0</span>
+      </div>
+    </div>
+
+    <div class="nav-lbl">Clinical Modules</div>
+    <button class="nav-btn" data-v="overview"><span class="nav-ico">📊</span> Patient Overview</button>
+    <button class="nav-btn" data-v="askv"><span class="nav-ico">🤖</span> AI Clinical Agent</button>
+    <button class="nav-btn" data-v="drugs"><span class="nav-ico">💊</span> Drug Safety Engine</button>
+    <button class="nav-btn" data-v="records"><span class="nav-ico">🗂️</span> EHR Records</button>
+    <button class="nav-btn" data-v="add"><span class="nav-ico">➕</span> Add / Import EHR</button>
+
+    <div class="sys-panel">
+      <div class="sys-title">Live Architecture Status</div>
+      <div class="sys-row"><span><span class="dot-live"></span>Agent Engine</span><strong>Groq API</strong></div>
+      <div class="sys-row"><span><span class="dot-live"></span>Vector Search</span><strong>Ollama / Hybrid</strong></div>
+      <div class="sys-row"><span><span class="dot-live"></span>SQL Scope</span><strong style="color:#5eead4;">Patient-Locked</strong></div>
+    </div>
+
+    <button id="out">Sign out</button>
+  </aside>
+
+  <main>
+    <!-- Top Header -->
+    <div class="topbar">
+      <div class="topbar-left">
+        <h1 id="title">Patient Overview</h1>
+        <span class="role-badge" id="who"></span>
+        <span class="scope-lock">🔒 SQL Patient Isolation Active</span>
+      </div>
+      <div class="pt-selector-box">
+        <span>PATIENT CHART</span>
+        <select id="pt" aria-label="Patient"></select>
+      </div>
+    </div>
+
+    <!-- Active Patient Chart Strip -->
+    <div class="chart-strip">
+      <div class="chart-id">
+        <div class="avatar-ring" id="ptAvatar">S1</div>
+        <div>
+          <h3 id="ptBannerTitle">Synthetic Patient Chart: SYN-001</h3>
+          <p id="ptBannerSub">Loaded from MySQL scoped view • Append-only audit logging enabled</p>
+        </div>
+      </div>
+      <div class="gov-pill">
+        <strong>Academic Prototype Notice:</strong> Synthetic EHR data only. Retrieved snippets are processed by Groq LLM; verify all citations against ground-truth records.
+      </div>
+    </div>
+
+    <p id="note" role="status" style="margin-bottom:12px;"></p>
+
+    <!-- 1. OVERVIEW -->
+    <section id="overview">
+      <div class="stats">
+        <div class="stat">
+          <div><div class="stat-lbl">Total EHR Rows</div><b id="sAll">–</b></div>
+          <div class="stat-icon">📋</div>
+        </div>
+        <div class="stat blue">
+          <div><div class="stat-lbl">Active Medications</div><b id="sMed">–</b></div>
+          <div class="stat-icon">💊</div>
+        </div>
+        <div class="stat amber">
+          <div><div class="stat-lbl">Recorded Allergies</div><b id="sAlg">–</b></div>
+          <div class="stat-icon">⚠️</div>
+        </div>
+        <div class="stat danger">
+          <div><div class="stat-lbl">Rule-Based Alerts</div><b id="sAl">–</b></div>
+          <div class="stat-icon">🚨</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Active Pharmacology &amp; Allergy Alerts</h2>
+          <span class="pill-tag teal">Deterministic Rule Engine</span>
+        </div>
+        <div id="oal"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Core Clinical Profile (Conditions, Medications &amp; Allergies)</h2>
+          <span class="pill-tag">Authorised Patient Scope</span>
+        </div>
+        <ul id="key" class="rec-list"></ul>
+      </div>
+    </section>
+
+    <!-- 2. AI CLINICAL AGENT -->
+    <section id="askv">
+      <div class="card">
+        <div class="card-head">
+          <h2>Autonomous Clinical Reasoning Agent</h2>
+          <span class="pill-tag indigo">Tool-Calling RAG • Max 6 Steps</span>
+        </div>
+
+        <div class="arch-bar">
+          <span class="arch-node">1. Query</span>
+          <span class="arch-arrow">→</span>
+          <span class="arch-node">2. Groq Tool Planner</span>
+          <span class="arch-arrow">→</span>
+          <span class="arch-node">3. Scoped MySQL + Vector Search</span>
+          <span class="arch-arrow">→</span>
+          <span class="arch-node">4. Citation Gatekeeper</span>
+        </div>
+
+        <form id="af" class="ask-shell">
+          <input id="q" maxlength="500" placeholder="Ask a clinical question about this patient's history, labs, or medications..." aria-label="Question" required>
+          <button class="primary" id="ask">Run AI Agent →</button>
+        </form>
+
+        <div class="chips" id="sug"></div>
+        <div id="st" class="status-bar" role="status"></div>
+
+        <!-- Stepper Trace -->
+        <div id="trbox" class="trace-panel" hidden>
+          <div class="card-head" style="margin-bottom:4px;">
+            <h2>Agent Reasoning &amp; Tool Execution Trace</h2>
+            <span class="pill-tag teal">Transparent Execution</span>
+          </div>
+          <p class="mute">Inspect every autonomous tool invocation chosen by the model and the exact server-scoped result.</p>
+          <ul id="tr" class="trace-list"></ul>
+        </div>
+
+        <!-- Synthesised Response -->
+        <div id="gbox" class="synthesis-card" hidden>
+          <div class="syn-head">
+            <strong>✦ Citation-Verified Clinical Synthesis</strong>
+            <span class="pill-tag teal">Click any Record ID pill to highlight source</span>
+          </div>
+          <ul id="gl" class="stmt-list"></ul>
+        </div>
+
+        <!-- Ground Truth Cited Records -->
+        <div id="selbox" hidden>
+          <div class="card-head" style="margin-top:22px;">
+            <h2 id="selh">Cited Ground-Truth EHR Records</h2>
+            <span class="pill-tag">Immutable Source Text</span>
+          </div>
+          <ul id="ans" class="rec-list"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. DRUG SAFETY ENGINE -->
+    <section id="drugs">
+      <div class="card">
+        <div class="card-head">
+          <h2>Deterministic Drug Interaction &amp; Allergy Simulator</h2>
+          <span class="pill-tag teal">Zero-Hallucination Rule Engine</span>
+        </div>
+        <form id="df" class="row">
+          <input id="drug" maxlength="60" placeholder="Enter generic drug name (e.g. ibuprofen, aspirin, amoxicillin)" aria-label="Proposed drug">
+          <button class="primary">Evaluate Safety Rules</button>
+        </form>
+        <p class="mute" style="margin:10px 0 14px;">Cross-checks proposed medications against active prescriptions and drug-class allergies (e.g. Penicillin class, NSAIDs, Antiplatelets).</p>
+        <div id="al" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- 4. EHR RECORDS -->
+    <section id="records">
+      <div class="card">
+        <div class="card-head">
+          <h2>Patient Electronic Health Records</h2>
+          <span class="pill-tag" id="count">0 records</span>
+        </div>
+        <div class="row">
+          <input id="filter" placeholder="Filter records by keyword or ID (e.g. A5, INR, Warfarin, HbA1c)..." aria-label="Filter records">
+        </div>
+        <div class="chips" id="types"></div>
+        <ul id="rec" class="rec-list"></ul>
+      </div>
+    </section>
+
+    <!-- 5. ADD / IMPORT DATA -->
+    <section id="add">
+      <div class="card">
+        <div class="card-head">
+          <h2>Append Synthetic Clinical Record</h2>
+          <span class="pill-tag indigo">Auto-Embedded &amp; Audit Logged</span>
+        </div>
+        <form id="rf" class="form">
+          <label>Record Category
+            <select id="rtype">
+              <option value="note">Clinical Note (note)</option>
+              <option value="condition">Condition / Diagnosis (condition)</option>
+              <option value="lab">Laboratory Result (lab)</option>
+              <option value="medication">Active Medication (medication)</option>
+              <option value="allergy">Allergy / Adverse Reaction (allergy)</option>
+            </select>
+          </label>
+          <label>Clinical Observation / Text
+            <textarea id="rtext" rows="3" maxlength="1000" placeholder="e.g. Follow-up blood pressure 124/76 mmHg; patient asymptomatic." required></textarea>
+          </label>
+          <label id="drugwrap" hidden>Generic Drug / Allergen Substance
+            <input id="rdrug" maxlength="60" placeholder="e.g. ibuprofen or penicillin">
+          </label>
+          <button class="primary" id="save" style="width:fit-content;">Append Record to MySQL</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Batch Import JSON Records</h2>
+          <span class="pill-tag">Atomic Transaction</span>
+        </div>
+        <p class="mute" style="margin-bottom:12px;">Upload a JSON array of records. All items are validated to match the currently selected patient ID before insertion.</p>
+        <input type="file" id="file" accept=".json" aria-label="JSON records file">
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+const $ = i => document.getElementById(i);
+const VIEWS = {
+  overview: 'Patient Overview',
+  askv: 'AI Clinical Agent',
+  drugs: 'Drug Safety Engine',
+  records: 'EHR Records',
+  add: 'Add / Import EHR'
+};
+const PATIENT_META = {
+  'SYN-001': 'Atrial Fibrillation • Type 2 Diabetes • Anticoagulation Profile',
+  'SYN-002': 'Hypertension • Stage 3 CKD • Electrolyte & Renal Monitoring'
+};
+const SUG = {
+  'SYN-001': [
+    'Review bleeding risk using medicines, labs and notes',
+    'Can this patient take amoxicillin?',
+    'Summarise kidney and diabetes results'
+  ],
+  'SYN-002': [
+    'Is there any concern about potassium?',
+    'Summarise kidney function evidence',
+    'Can this patient take ibuprofen?'
+  ]
+};
+const TYPES = ['all', 'condition', 'medication', 'allergy', 'lab', 'note'];
+let token = '', records = [], type = 'all', loadSeq = 0, askSeq = 0, checkSeq = 0;
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+function fill(id, rows, empty, prefix = '') {
+  const u = $(id);
+  u.textContent = '';
+  rows.forEach(r => {
+    const li = el('li', 'item');
+    if (prefix) li.id = prefix + r.id;
+    li.append(el('span', 'tag ' + r.type, r.type), el('span', 'txt', r.text), el('span', 'rid', r.id));
+    u.append(li);
+  });
+  if (!rows.length && empty) u.append(el('li', 'item mute', empty));
+}
+
+function highlightSource(rid) {
+  const target = $('src-' + rid);
+  if (!target) return;
+  target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  target.classList.remove('flash');
+  void target.offsetWidth;
+  target.classList.add('flash');
+}
+
+function warnings(id, d) {
+  const box = $(id);
+  box.textContent = '';
+  const add = (c, icon, t) => {
+    const div = el('div', 'alert ' + c);
+    div.append(el('span', '', icon), el('span', '', t));
+    box.append(div);
+  };
+  d.alerts.forEach(a => add(a.startsWith('High') ? 'high' : 'caution', a.startsWith('High') ? '🚨' : '⚠️', a));
+  if (d.unchecked.length) add('high', '❓', 'UNCHECKED SUBSTANCE (not in rule table): ' + d.unchecked.join(', '));
+  if (!d.alerts.length) add('ok', '✅', 'No interaction or allergy conflict matched in the rule engine. (Not a clinical safety clearance.)');
+}
+
+async function api(url, o = {}) {
+  let r;
+  try {
+    r = await fetch(url, { ...o, headers: { ...o.headers, Authorization: 'Bearer ' + token } });
+  } catch (e) {
+    throw Error('Cannot reach backend server. Verify Uvicorn is running on 127.0.0.1:8000.');
+  }
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401 && token) {
+    signOut();
+    $('lmsg').textContent = 'Session expired. Please sign in again.';
+  }
+  if (!r.ok) throw Error(typeof j.detail === 'string' ? j.detail : 'Request rejected.');
+  return j;
+}
+
+const post = (url, body) => api(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
+
+function say(text, bad) {
+  $('note').textContent = text;
+  $('note').className = bad ? 'err' : 'mute';
+}
+
+function show(v) {
+  for (const k in VIEWS) $(k).hidden = k !== v;
+  $('title').textContent = VIEWS[v];
+  document.querySelectorAll('[data-v]').forEach(b =>
+    b.dataset.v === v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')
+  );
+}
+
+function clearAsk() {
+  askSeq++;
+  $('ask').disabled = false;
+  $('st').textContent = '';
+  $('st').className = 'status-bar';
+  for (const i of ['ans', 'tr', 'gl']) $(i).textContent = '';
+  for (const i of ['gbox', 'selbox', 'trbox']) $(i).hidden = true;
+}
+
+function drawRecords() {
+  const f = $('filter').value.trim().toLowerCase();
+  const rows = records.filter(r => (type === 'all' || r.type === type) && (r.text + ' ' + r.id).toLowerCase().includes(f));
+  fill('rec', rows, 'No matching records found.');
+  $('count').textContent = `Showing ${rows.length} of ${records.length} records`;
+  document.querySelectorAll('#types button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === type));
+}
+
+function wipe() {
+  records = [];
+  checkSeq++;
+  for (const i of ['key', 'rec', 'oal', 'al']) $(i).textContent = '';
+  for (const i of ['sAll', 'sMed', 'sAlg', 'sAl']) $(i).textContent = '–';
+}
+
+async function load() {
+  const me = ++loadSeq, p = $('pt').value;
+  $('ptAvatar').textContent = p.replace('SYN-', 'P');
+  $('ptBannerTitle').textContent = `Active Patient Chart: ${p}`;
+  $('ptBannerSub').textContent = PATIENT_META[p] || 'Authorised patient chart • Scoped MySQL view';
+  wipe();
+  say('Loading patient records...');
+  try {
+    const d = await api(`/api/patients/${p}/summary`);
+    if (me !== loadSeq) return;
+    records = d.records;
+    say('');
+    $('sAll').textContent = records.length;
+    $('sMed').textContent = records.filter(r => r.type === 'medication').length;
+    $('sAlg').textContent = records.filter(r => r.type === 'allergy').length;
+    $('sAl').textContent = d.alerts.length;
+    warnings('oal', d);
+    warnings('al', d);
+    fill('key', records.filter(r => ['condition', 'medication', 'allergy'].includes(r.type)), 'None recorded.');
+    drawRecords();
+  } catch (e) {
+    if (me === loadSeq) say(e.message, true);
+  }
+}
+
+function selectPatient() {
+  clearAsk();
+  $('q').value = $('drug').value = $('filter').value = $('rtext').value = $('rdrug').value = '';
+  type = 'all';
+  $('sug').textContent = '';
+  (SUG[$('pt').value] || []).forEach(t => {
+    const b = el('button', '', t);
+    b.type = 'button';
+    b.onclick = () => {
+      clearAsk();
+      $('q').value = t;
+      $('af').requestSubmit();
+    };
+    $('sug').append(b);
+  });
+  load();
+}
+
+function signOut() {
+  token = '';
+  loadSeq++;
+  clearAsk();
+  wipe();
+  say('');
+  $('pt').textContent = '';
+  for (const i of ['q', 'drug', 'filter', 'rtext', 'rdrug', 'pw']) $(i).value = '';
+  $('app').hidden = true;
+  $('login').hidden = false;
+}
+
+$('lf').onsubmit = async e => {
+  e.preventDefault();
+  $('lmsg').textContent = '';
+  try {
+    const d = await post('/api/login', JSON.stringify({ username: $('u').value, password: $('pw').value }));
+    token = d.token;
+    const list = await api('/api/patients');
+    list.forEach(p => $('pt').add(new Option(p, p)));
+    $('who').textContent = 'Clinician: ' + $('u').value;
+    $('pw').value = '';
+    $('login').hidden = true;
+    $('app').hidden = false;
+    show('overview');
+    selectPatient();
+  } catch (x) {
+    $('lmsg').textContent = x.message;
+  }
+};
+
+$('out').onclick = async () => {
+  try { await post('/api/logout', '{}'); } catch (e) {}
+  signOut();
+};
+
+$('pt').onchange = selectPatient;
+document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => show(b.dataset.v));
+$('q').oninput = clearAsk;
+
+$('af').onsubmit = async e => {
+  e.preventDefault();
+  const p = $('pt').value, q = $('q').value.trim();
+  if (!q || $('ask').disabled) return;
+  clearAsk();
+  const me = askSeq, start = Date.now();
+  $('ask').disabled = true;
+  const wait = el('span', '', '');
+  $('st').append(el('span', 'spin'), wait);
+  const tick = () => wait.textContent = `Agent planning tools & querying scoped EHR… ${Math.round((Date.now() - start) / 1000)}s`;
+  tick();
+  const timer = setInterval(() => { if (me === askSeq) tick(); else clearInterval(timer); }, 1000);
+
+  try {
+    const d = await post(`/api/patients/${p}/ask`, JSON.stringify({ question: q }));
+    if (me !== askSeq) return;
+    const elapsed = ((Date.now() - start) / 1000).toFixed(1);
+    $('st').className = d.incomplete ? 'status-bar' : 'status-bar done';
+    $('st').textContent = d.incomplete
+      ? `Stopped at step limit (${elapsed}s). Displaying records retrieved so far.`
+      : `✓ Completed in ${elapsed}s • ${d.trace.length} tool turn(s) executed • All citations verified against retrieved records.` +
+        (d.statements.length ? '' : ' No supporting records found for this query.');
+
+    d.trace.forEach((t, i) => {
+      const li = el('li', 'trace-step');
+      li.style.animationDelay = `${i * 60}ms`;
+      li.append(el('span', 'step-badge', String(i + 1)));
+      li.append(el('span', 'tool-pill', t.tool));
+      if (t.input) li.append(el('span', 'tool-input', `"${t.input}"`));
+      const res = el('span', 'tool-out' + (t.result.startsWith('rejected') ? ' rej' : ''), t.result);
+      li.append(res);
+      $('tr').append(li);
+    });
+    $('trbox').hidden = !d.trace.length;
+
+    $('selh').textContent = d.incomplete ? 'Records Retrieved Before Step Limit' : 'Cited Ground-Truth EHR Records';
+    $('selbox').hidden = !d.records.length;
+    fill('ans', d.records, '', 'src-');
+
+    d.statements.forEach(s => {
+      const li = el('li', 'stmt-row');
+      li.append(el('span', '', s.text));
+      const pills = el('div', 'cite-group');
+      s.ids.forEach(id => {
+        const pill = el('span', 'cite-tag', id);
+        pill.title = 'Click to highlight source record ' + id;
+        pill.onclick = () => highlightSource(id);
+        pills.append(pill);
+      });
+      li.append(pills);
+      $('gl').append(li);
+    });
+    $('gbox').hidden = !d.statements.length;
+  } catch (x) {
+    if (me === askSeq) {
+      $('st').className = 'status-bar fail';
+      $('st').textContent = '⚠️ ' + x.message;
+    }
+  } finally {
+    clearInterval(timer);
+    if (me === askSeq) $('ask').disabled = false;
+  }
+};
+
+$('drug').oninput = () => { checkSeq++; $('al').textContent = ''; };
+$('df').onsubmit = async e => {
+  e.preventDefault();
+  const me = ++checkSeq, p = $('pt').value, name = $('drug').value;
+  $('al').textContent = 'Running deterministic rule check...';
+  try {
+    const d = await api(`/api/patients/${p}/summary?proposed=${encodeURIComponent(name)}`);
+    if (me !== checkSeq || p !== $('pt').value) return;
+    warnings('al', d);
+    if (name.trim()) $('al').prepend(el('p', 'mute', `Checked proposed drug "${name.trim()}" against active prescriptions & allergies:`));
+  } catch (x) {
+    if (me === checkSeq) $('al').textContent = x.message;
+  }
+};
+
+TYPES.forEach(t => {
+  const b = el('button', '', t === 'all' ? 'All Records' : t.charAt(0).toUpperCase() + t.slice(1));
+  b.type = 'button';
+  b.dataset.t = t;
+  b.onclick = () => { type = t; drawRecords(); };
+  $('types').append(b);
+});
+
+$('filter').oninput = drawRecords;
+$('rtype').onchange = () => {
+  const need = ['medication', 'allergy'].includes($('rtype').value);
+  $('drugwrap').hidden = !need;
+  $('rdrug').required = need;
+  if (!need) $('rdrug').value = '';
+};
+
+async function upload(p, body) {
+  if (!confirm(`Append record(s) to ${p}? Records are immutable once saved.`)) return false;
+  try {
+    const d = await post(`/api/patients/${p}/records`, body);
+    if (p === $('pt').value) {
+      clearAsk();
+      await load();
+      say(`✓ Added ${d.added} record(s) to ${p}.`);
+    }
+    return true;
+  } catch (x) {
+    say(x.message, true);
+    return false;
+  }
+}
+
+$('rf').onsubmit = async e => {
+  e.preventDefault();
+  const p = $('pt').value, text = $('rtext').value.trim(), drug = $('rdrug').value.trim(), t = $('rtype').value;
+  if (!text || ($('rdrug').required && !drug)) { say('Please complete all required fields.', true); return; }
+  $('save').disabled = true;
+  if (await upload(p, JSON.stringify([{ id: 'U' + Date.now().toString(36).toUpperCase(), patientId: p, type: t, text, drug: drug || null }]))) {
+    $('rtext').value = $('rdrug').value = '';
+  }
+  $('save').disabled = false;
+};
+
+$('file').onchange = async e => {
+  const f = e.target.files[0], p = $('pt').value;
+  e.target.value = '';
+  if (f) upload(p, await f.text());
+};
+</script>
+</body>
+</html>
